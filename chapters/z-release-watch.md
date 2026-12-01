@@ -4,9 +4,20 @@
 
 The exercises in this book were written against sbx v0.51.0. A scheduled cloud sandbox, set up in Chapter 3, checks for new stable sbx releases every day and proposes an update to this appendix. The entries summarize release notes only. Nobody re-ran the exercises against these versions; treat each entry as a hint about where commands may have changed.
 
-Latest release checked: **v0.54.1** (2026-11-24).
+Latest release checked: **v0.55.0** (2026-11-30).
 
 ## Likely CLI Changes
+
+### v0.55.0 (2026-11-30)
+
+- Chapter 1: `sbx template prune --dry-run` previews unused local images. The default selection covers untagged and digest-only images. Add `--all` to include unused tagged images and saved templates.
+- Chapter 1: `sbx create` and `sbx run` accept `--page-size` with `4k`, `16k`, or `64k`, subject to platform support. `sbx run --no-progress` suppresses startup messages, including when resuming a named cloud sandbox.
+- Chapter 2: Local custom secrets require at least eight characters and are substituted only into bound headers or those in `secret.custom.defaultHeaders`. External endpoints must use HTTPS to receive host-managed credentials.
+- Chapter 2: Kit environment variable overrides move to `sbx settings set`. Without a saved setting or administrator policy, signatures are optional and local kits are allowed.
+- Chapters 1 and 3: Account-level `sbx --cloud policy` commands edit Docker governance policy, which also applies to local sandboxes. Set sandbox-specific rules at creation with `--allow-network` and `--deny-network`.
+- Chapter 3: Cloud launches support v3 kits directly. Kits whose capability configuration reads `kit.env` can launch with `sbx --cloud run` and are ineligible for scheduling. Schedule updates reject changes that would discard a saved process user.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.55.0)
 
 ### v0.54.1 (2026-11-24)
 
