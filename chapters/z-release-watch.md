@@ -4,9 +4,16 @@
 
 The exercises in this book were written against sbx v0.51.0. A scheduled cloud sandbox, set up in Chapter 3, checks for new stable sbx releases every day and proposes an update to this appendix. The entries summarize release notes only. Nobody re-ran the exercises against these versions; treat each entry as a hint about where commands may have changed.
 
-Latest release checked: **v0.55.0** (2026-11-30).
+Latest release checked: **v0.55.2** (2026-12-08).
 
 ## Likely CLI Changes
+
+### v0.55.2 (2026-12-08)
+
+- Chapter 1: The default Balanced network policy allows `cdn.alpinelinux.org` so `apk add` works on Alpine 3.25 images.
+- Existing sandboxes are preserved across daemon restarts when legacy network allocations collide with saved subnets.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.55.2)
 
 ### v0.55.0 (2026-11-30)
 
