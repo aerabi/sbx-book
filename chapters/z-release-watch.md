@@ -4,9 +4,26 @@
 
 The exercises in this book were written against sbx v0.51.0. A scheduled cloud sandbox, set up in Chapter 3, checks for new stable sbx releases every day and proposes an update to this appendix. The entries summarize release notes only. Nobody re-ran the exercises against these versions; treat each entry as a hint about where commands may have changed.
 
-Latest release checked: **v0.55.0** (2026-11-30).
+Latest release checked: **v0.56.0** (2026-12-09).
 
 ## Likely CLI Changes
+
+### v0.56.0 (2026-12-09)
+
+- Chapter 1: `sbx create` and `sbx run` prompt before using a workspace directory across the Windows/WSL boundary and refuse when no terminal can answer.
+- Chapter 2: `sbx kit add` is deprecated. A future release will only allow adding kits when creating a sandbox.
+- Chapter 2: Kit block volumes belong to the sandbox name and survive `sbx rm`. List them with `sbx volume ls` and remove them with `sbx volume rm`.
+- Chapter 2: The proxy returns HTTP 403 when a custom secret placeholder appears only in unbound headers. `sbx secret ls` warns about pre-v0.55.0 custom secrets with no header binding. Both messages point to `sbx secret set-custom --header`.
+- Chapter 2: `secret.allowPlaintextHTTP` can allow host credential injection over HTTP for `localhost` and `host.docker.internal` with `localhost`, or for any host with `all`. The default still requires HTTPS.
+- Chapters 1 and 3: `--cloud` sandbox commands automatically target your Docker organization when signed in as an organization member. With Docker governance managing network policy, `--allow-network` and `--deny-network` apply at cloud sandbox creation, and `sbx --cloud policy allow|deny|rm network --sandbox` can edit rules for cloud sandboxes created with this release.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.56.0)
+
+### v0.55.2 (2026-12-08)
+
+- Chapter 1: The default Balanced network policy allows `cdn.alpinelinux.org`, so `apk add` works on Alpine 3.25 images.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.55.2)
 
 ### v0.55.0 (2026-11-30)
 
