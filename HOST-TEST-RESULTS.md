@@ -69,3 +69,48 @@ prompt instead of putting a token in command arguments.
 These checks do not resolve the PDF-template registry-login blocker or verify
 real authenticated reads. The manuscript was updated; the PDF was not rebuilt
 as part of this follow-up.
+
+## 2026-11-25 run: Chapter 2 publication and Chapter 3 cloud
+
+Host: macOS on Apple Silicon, sbx v0.54.1, Docker 29.9.3, Codex 0.172.0
+(`dhi.io/codex:0.172.0`). Branch `chapter-3-cloud`.
+
+| Test | Result | Notes |
+|------|--------|-------|
+| Branch ruleset on `main` | Passed | Ruleset `protect-main` (id 28067337): PR required, no force push, no deletion, no bypass actors. A direct contents `PUT` to `main` returned 409 "Changes must be made through a pull request." |
+| Chapter 2 composition on v0.54.1 | Passed | Helper output composed with `kits/book-github`; all 21 policy decisions matched. |
+| Chapter 2 credential binding | Passed after interactive creation | Noninteractive creation prints "no binding authorizes github, openai". The author created the sandbox in a terminal; bindings appeared in `~/.config/sbx/credentials.yaml`. |
+| Chapter 2 authenticated read / denied write | Passed | `GET repos/aerabi/sbx-book` succeeded; `PUT contents/README.md` returned 403 from the proxy. |
+| Chapter 2 publication | Passed | Codex published `RELEASE-NOTES.md` on a working branch and opened PR #3 (closed after review, branch deleted). Policy log: `github.com` denied by mixin, one unmatched `api.github.com` request. |
+| Cloud diagnose | Passed | 6/6 checks. |
+| Cloud default egress | Observed | Account policy `deny-all` with no rules, yet `shell` and `codex` sandboxes created without `--allow-network` reached arbitrary hosts (example.com, wikipedia.org). With `--allow-network`, only the kit rules plus the flag were reachable. |
+| Fine-grained token | Passed | Cloud `github` secret injected as `GH_TOKEN`. Write to another repo returned 404; write to `main` returned 409. |
+| Cloud Codex OAuth | Passed | `codex exec` answered in a cloud sandbox. |
+| `sbx move` of clone-mode sandbox | Passed with caveat | The clone workspace is on a separate volume and is not moved. A `git clone --no-local` copy in `/home/agent` travels; a plain local clone breaks on the alternates path. |
+| Codex session after move | Passed | `codex exec resume --last` did not find the session (cwd differs); resuming by session ID recalled the code word. |
+| Push from moved sandbox | Passed | `gh auth setup-git` then `git push` created a branch (deleted afterwards). |
+| TTL | Passed | `ttl +1h` extended; max remaining 24 h from creation. |
+| Move back to local | Passed after start | A stopped cloud sandbox fails with `failed_precondition`; after starting it, the move succeeded (~1.5 min) with the commit intact. Cloud source stopped, not deleted; template left behind. |
+| Scheduled release watch | Passed | Schedule `dfde2524-…` (paused, `--allow-network api.github.com:443`, BASE_BRANCH `chapter-3-cloud`). Manual run succeeded in ~1 min and opened PR #2 touching only the appendix. Second run (27 s) found the PR and stopped. |
+| Schedule addressing | Observed | Schedule commands require the ID, not the name. |
+
+All probe sandboxes and templates were removed. The schedule is retained,
+paused, for the author to repoint at `main` after this branch merges.
+
+## 2026-12-16 run: re-test after the Docker review
+
+Host: macOS on Apple Silicon, sbx v0.56.0, Docker 29.10.2, Codex kit 0.177.4
+(`docker.io/sbx/codex:0.177.4`). Throwaway sandboxes in a temporary directory; no cloud account and no OpenAI request.
+
+| Test | Result | Notes |
+|------|--------|-------|
+| Chapter 1 base image | Passed | `docker.io/sbx/shell:latest` is Debian 13 (DHI) with an `agent` user and `debian.sources`/`dhi.sources`; there is no `sources.list`. |
+| Chapter 1 Dockerfile build | Passed | `docker build ./sbx-template` succeeded on the shell kit image. A first attempt failed when Docker Desktop crashed (builder `EOF`); it passed after a restart. |
+| Chapter 1 save, load, create | Passed | `docker image save`, `sbx template load`, then `create --template christmas-tools:2 --pull never shell .`. Pandoc 3.1.11.1 and XeTeX (TeX Live 2025) ran, and `make pdf` built `build/pdf/book.pdf`. |
+| Chapter 1 clone mode | Passed | Source read-only at `/run/sandbox/source`; the clone's `origin` and `objects/info/alternates` point there. The host gained the `sandbox-<name>` remote, and `git fetch` brought in a commit made inside the sandbox. |
+| Chapter 2 helper against the real kit | Passed | `prepare-book-codex.py` on the installed 0.177.4 descriptor kept only `agent-context@2`, left no `deb/` or `com.docker.kit.deb/` entries in `provides`, and wrote `FROM docker.io/sbx/codex:0.177.4`. The GitHub grants were removed, but `codeload.github.com` and `release-assets.githubusercontent.com` remain. |
+| Chapter 2 composition | Passed | `sbx create --clone --kit ./kits/book-github ./build/book-codex .` succeeded with the `agent-context@2` mixin, and the mixin guidance reached `~/.codex/kits-agent-context/book-github.md`. |
+| Chapter 2 policy matrix | Passed | All 21 decisions matched `policy-cases.tsv`. |
+| Plain `codex` plus mixin | Observed | Mixin denies still apply (DELETE, PATCH, GraphQL, `github.com`). `PUT pulls/1/merge`, `POST issues` and `POST git/refs` are allowed. |
+| Chapter 2 authenticated requests, Chapter 3 | Not re-run | No GitHub request was sent and no cloud account was used. Chapter 3 changes follow the Docker review and were not tested. |
+
