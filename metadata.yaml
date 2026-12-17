@@ -6,10 +6,11 @@ publisher: Okterakt Verlag
 version: 0.0.2
 license: CC BY-SA 4.0
 early-access: >-
-  This is version 0.0.2, containing the first three chapters. Chapters 1 and 2
-  were tested against sbx v0.51.0, with parts of Chapter 2 and all of Chapter 3
-  tested against v0.54.1; other exercises have only undergone static validation
-  or remain untested. The appendix tracks newer sbx releases. SBX evolves rapidly, so commands may change.
+  This is version 0.0.2, containing the first three chapters. The Chapter 1
+  setup and the Chapter 2 kit composition were re-tested against sbx v0.56.0.
+  Other parts of Chapter 2 and all of Chapter 3 were last run against v0.51.0
+  to v0.54.1; other exercises have only undergone static validation or remain
+  untested. The appendix tracks newer sbx releases. SBX evolves rapidly, so commands may change.
   Please report issues at https://github.com/aerabi/sbx-book/issues.
 rights: Copyright © 2026 Mohammad-Ali A'RÂBI
 identifier:

@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=docker.io/sbx/shell-image:latest
+ARG BASE_IMAGE=docker.io/sbx/shell:latest
 FROM ${BASE_IMAGE}
 
 USER root

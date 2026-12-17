@@ -9,6 +9,9 @@ import sys
 import yaml
 
 GITHUB_HOSTS = {"api.github.com", "github.com", "uploads.github.com"}
+# Generated package inventory: published kits list packages under both prefixes.
+INVENTORY_PREFIXES = ("deb/", "com.docker.kit.deb/")
+AGENT_CONTEXT_V1 = "com.docker.sandbox/agent-context@1"
 
 
 def prepare(source):
@@ -39,6 +42,12 @@ def prepare(source):
             phase["allow"] = entries
     if not found:
         raise ValueError("Workload has no network capability to review")
+    # The kit spec refuses to compose agent-context@1 and @2 in authored source.
+    # The published Codex kit offers both, so keep @2, which the book mixin uses.
+    result["capabilities"] = [
+        cap for cap in result.get("capabilities", [])
+        if cap.get("type") != AGENT_CONTEXT_V1
+    ]
     result["displayName"] = "Codex for SBX Book"
     result["description"] = "Derived Codex workload; the book mixin supplies GitHub authority"
     for field in ("build", "kits"):
@@ -47,7 +56,8 @@ def prepare(source):
     # A source recipe must let the builder derive that inventory from its image.
     if "provides" in result:
         result["provides"] = [
-            entry for entry in result["provides"] if not entry.startswith("deb/")
+            entry for entry in result["provides"]
+            if not entry.startswith(INVENTORY_PREFIXES)
         ]
     result["dockerfile"] = "codex.dockerfile"
     # This recipe inherits the versioned image instead of rebuilding Codex itself.
@@ -68,7 +78,7 @@ def main():
             "# syntax=docker/sandbox-kit:3\n" + yaml.safe_dump(result, sort_keys=False)
         )
         (args.output / "codex.dockerfile").write_text(
-            "# syntax=docker/dockerfile:1\n" + f"FROM dhi.io/codex:{version}\n"
+            "# syntax=docker/dockerfile:1\n" + f"FROM docker.io/sbx/codex:{version}\n"
         )
         print(f"Prepared {args.output}; review its descriptor and base-image digest before use.")
     except (ValueError, OSError, yaml.YAMLError) as error:

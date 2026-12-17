@@ -23,6 +23,12 @@ WORKLOAD = {
             "api.openai.com:443", "chatgpt.com:443", "api.github.com:443",
             "github.com:443", "release-assets.githubusercontent.com:443",
         ]}},
+    }, {
+        "type": "com.docker.sandbox/agent-context@1",
+        "config": {"contentFile": "./AGENTS.md"},
+    }, {
+        "type": "com.docker.sandbox/agent-context@2",
+        "config": {"filename": "AGENTS.md", "content": "Codex guidance"},
     }],
 }
 
@@ -66,12 +72,19 @@ class BookGitHubTests(unittest.TestCase):
         source = deepcopy(WORKLOAD)
         source["provides"] = [
             "codex@0.169.0", "deb/bash@5.2.37", "deb/gh@2.104.0",
+            "com.docker.kit.deb/bash@5.2.37", "com.docker.kit.deb/gh@2.104.0",
             "gh@2.104.0",
         ]
         before = deepcopy(source)
         result, _ = prepare_module.prepare(source)
         self.assertEqual(result["provides"], ["codex@0.169.0", "gh@2.104.0"])
         self.assertEqual(source, before)
+
+    def test_only_one_agent_context_version_survives(self):
+        result, _ = prepare_module.prepare(WORKLOAD)
+        types = [c["type"] for c in result["capabilities"]]
+        self.assertNotIn("com.docker.sandbox/agent-context@1", types)
+        self.assertIn("com.docker.sandbox/agent-context@2", types)
 
     def test_matrix_after_removing_workload_github_grants(self):
         workload, _ = prepare_module.prepare(WORKLOAD)
@@ -106,9 +119,11 @@ class BookGitHubTests(unittest.TestCase):
         self.assertEqual([e["domain"] for e in api_key["inject"]], ["api.github.com"])
         self.assertEqual(project([MIXIN], "GET", "https://api.github.com/repos/aerabi/sbx-book"), "allow")
 
-    def test_agent_context_is_available(self):
-        context = next(c for c in MIXIN["capabilities"] if c["type"].endswith("/agent-context@1"))
-        self.assertTrue((ROOT / "kits/book-github" / context["config"]["contentFile"]).is_file())
+    def test_agent_context_is_inline_and_matches_the_workload_version(self):
+        contexts = [c for c in MIXIN["capabilities"] if "/agent-context@" in c["type"]]
+        self.assertEqual([c["type"] for c in contexts], ["com.docker.sandbox/agent-context@2"])
+        self.assertNotIn("contentFile", contexts[0]["config"])
+        self.assertIn("RELEASE-NOTES.md", contexts[0]["config"]["content"])
 
 
 if __name__ == "__main__":

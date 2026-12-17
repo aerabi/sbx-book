@@ -11,14 +11,17 @@ injected only into `api.github.com`.
 
 ## The workload matters
 
-The installed Codex 0.169.0 workload grants `api.github.com` unbounded access.
+The installed Codex workload grants `api.github.com` unbounded access.
 Kit allow entries combine by union. Composing this mixin directly with that
 workload would still allow unlisted API writes, including PR merges.
 `scripts/prepare-book-codex.py` derives a local workload from a reviewed
 installed descriptor, removing the GitHub host grants while preserving its
 other capabilities. It rejects wildcard grants for manual review. It writes
-an image recipe for that descriptor's DHI Codex version; inspect and pin the
-base digest before use. Different versions/image families need a new review.
+an image recipe based on the published `docker.io/sbx/codex` kit image at that
+descriptor's version; inspect and pin the base digest before use. It also drops
+`agent-context@1` and the duplicate package inventory, because the kit spec
+refuses to compose `agent-context@1` with the mixin's `agent-context@2`.
+Different versions or image families need a new review.
 
 ## Prepare and check on the host
 
