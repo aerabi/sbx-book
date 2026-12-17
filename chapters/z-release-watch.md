@@ -4,9 +4,38 @@
 
 The exercises in this book were written against sbx v0.51.0. A scheduled cloud sandbox, set up in Chapter 3, checks for new stable sbx releases every day and proposes an update to this appendix. The entries summarize release notes only. Nobody re-ran the exercises against these versions; treat each entry as a hint about where commands may have changed.
 
-Latest release checked: **v0.55.0** (2026-11-30).
+Latest release checked: **v0.57.0** (2026-12-16).
 
 ## Likely CLI Changes
+
+### v0.57.0 (2026-12-16)
+
+- Chapter 3 — Use `--type` to select a paid cloud compute size (`micro`, `small`, `medium`, `large`, or `xl`) when creating a sandbox. Named sizes also work when creating or updating cloud schedules and with `sbx --cloud template load`.
+- Chapter 3 — Use `--ttl none` at creation to omit the deadline. A duration with `--on-timeout stop` can extend the initial lifetime within account limits. When moving a sandbox to the cloud, the allowed `--ttl` range depends on the expiration action.
+- Chapter 2 — Sandbox kit formats v1 and v2 are deprecated. Use v3 for new kits and migrate existing kits to v3.
+- Chapter 1 — Local sandboxes reject new mounts that overlap the credentials bindings directory, including read-only mounts and mounts of a parent directory.
+- `SBX_NO_TELEMETRY` is retired. To keep usage analytics disabled, run `sbx settings set telemetry.disabled true` and then `sbx daemon restart`. Commands can fail after an upgrade until the opt-out is saved.
+- Chapter 3 — Interactive cloud terminals reconnect after a dropped connection, usually within about 30 seconds.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.57.0)
+
+### v0.56.0 (2026-12-09)
+
+- Chapter 1 — `sbx create` and `sbx run` ask for confirmation before using a directory across the Windows/WSL boundary and refuse if no terminal can answer.
+- Chapter 2 — `sbx kit add` is being deprecated. A future version will require adding kits when creating sandboxes.
+- Chapter 2 — The proxy returns HTTP 403 when a custom secret placeholder appears only in unbound headers and suggests `sbx secret set-custom --header`. The daemon and `sbx secret ls` also warn about custom secrets stored before v0.55.0 with no header.
+- Chapter 2 — `secret.allowPlaintextHTTP` can permit host credential injection over HTTP for `localhost` and `host.docker.internal` (`localhost`) or any host (`all`). The default requires HTTPS.
+- Chapter 2 — On Windows over SSH, `sbx login` and `sbx secret` use separate on-disk credentials if Windows Credential Manager is unavailable. `sbx secret set` warns if the named sandbox does not exist.
+- Chapters 1 and 3 — For accounts whose network policy is managed by Docker governance, `sbx --cloud policy allow|deny|rm network --sandbox` edits rules for cloud sandboxes created with this release.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.56.0)
+
+### v0.55.2 (2026-12-08)
+
+- Chapter 1 — The default Balanced network policy allows `cdn.alpinelinux.org`, so `apk add` works on Alpine 3.25 images.
+- Existing sandboxes are preserved on daemon restart when legacy network allocations collide with saved subnets.
+
+[Release notes](https://github.com/docker/sbx-releases/releases/tag/v0.55.2)
 
 ### v0.55.0 (2026-11-30)
 
