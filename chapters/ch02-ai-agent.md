@@ -41,7 +41,7 @@ From a disposable Git checkout containing a README, run on the **host**:
 
 This creates a new Codex environment, rather than reusing the Pandoc shell template. The task is writing Markdown, so it does not need our PDF tools yet. Clone mode keeps the agent's changes in a private working copy. Which means the edits stay inside the sandbox until we move them back to the host.
 
-The OAuth command authenticates on the host. In v0.51.0, this OAuth credential is global. Authenticate **before creating the sandbox**, so its initial Codex configuration can use the stored credential. An API-key alternative is `sbx secret set openai`, also before creation. Use the method appropriate to your account, without copying credential files into the workspace.
+The OAuth command authenticates on the host. This OAuth credential is global. Authenticate **before creating the sandbox**, so its initial Codex configuration can use the stored credential. An API-key alternative is `sbx secret set openai`, also before creation. Unlike OAuth, an API key can be scoped to one sandbox with `--sandbox`. Use the method appropriate to your account, without copying credential files into the workspace.
 
 If you created the sandbox before authenticating and Codex still asks you to sign in, try removing the sandbox and creating it again:
 
@@ -114,7 +114,6 @@ The small example added one network rule. Now inspect the mixin for this book, i
 
 ```bash
 % cat kits/book-github/kit.yaml
-% cat kits/book-github/github-context.md
 % cat kits/book-github/policy-cases.tsv
 ```
 
@@ -130,7 +129,7 @@ deny:
     methods: [DELETE, PATCH]
 ```
 
-The credential capability asks the host to inject `GH_TOKEN` into requests to `api.github.com`. The `agent-context` capability points to `github-context.md`, which gives Codex instructions for using the API. Those instructions guide the agent; the network rules control which requests can pass. The Codex workload already includes `gh`, so this mixin does not install it.
+The credential capability asks the host to inject `GH_TOKEN` into requests to `api.github.com`. The `agent-context` capability carries the instructions in `kit.yaml` itself. They tell Codex how to use the API. Those instructions guide the agent; the network rules control which requests can pass. The Codex workload already includes `gh`, so this mixin does not install it.
 
 The file `policy-cases.tsv` is a test matrix, not part of the policy. Each row gives the expected decision, HTTP method, and URL. For example:
 
@@ -140,7 +139,7 @@ deny	PUT	https://api.github.com/repos/aerabi/sbx-book/contents/README.md
 deny	DELETE	https://api.github.com/repos/aerabi/sbx-book
 ```
 
-One detail matters when kits are combined: Allow rules can accumulate. The built-in Codex workload grants broad GitHub access, so this mixin alone would not narrow it. The helper in `scripts/prepare-book-codex.py` removes those GitHub grants while preserving the rest of the inspected workload; the next section composes and tests that result.
+One detail matters when kits are combined: Allow rules form a union. The built-in Codex workload grants `api.github.com` and `github.com` outright, and the mixin cannot take that grant away. The mixin's deny rules still apply, so `github.com`, `DELETE`, `PATCH`, and GraphQL stay blocked. But with plain `codex`, requests such as `PUT` to other paths, `POST` to issues or `git/refs`, and the pull request merge endpoint remain open. The helper in `scripts/prepare-book-codex.py` removes those GitHub grants while preserving the rest of the inspected workload. It also keeps only one version of the `agent-context` capability, because the published Codex kit offers both and the kit spec refuses to compose both in a source kit. The next section composes and tests that result.
 
 ### Test the GitHub Mixin
 
@@ -179,7 +178,7 @@ In another host terminal, check the CLI and make one harmless authenticated read
 
 A successful GET tests the mixin's credential and network path. The policy matrix tests the allowed and denied requests without carrying them out. This command reuses your host token and its permissions. For a more limited test, create a fine-grained token restricted to the repository and permissions needed, then supply that token instead. The mixin is meant to let Codex propose a change for review, not to merge it.
 
-Storing a secret and letting a sandbox use it are two separate things. When you create a sandbox interactively, sbx asks whether the GitHub and OpenAI credentials may be injected for the declared domains, and records your answer in `~/.config/sbx/credentials.yaml`. In a script without a terminal, nobody answers, so creation prints `no binding authorizes github, openai` and the requests go out unauthenticated. Create the sandbox once from a real terminal.
+Storing a secret and letting a sandbox use it are two separate things. This applies to kits that Docker did not publish. The plain `codex` kit is trusted and needs no prompt, but here both the derived workload and the mixin are local. When you create such a sandbox interactively, sbx asks whether the GitHub and OpenAI credentials may be injected for the declared domains, and records your answer in `credentials.yaml` under `$XDG_CONFIG_HOME/sbx/`, which is `~/.config/sbx/` by default (on Windows, `%APPDATA%\sbx\credentials.yaml`). In a script without a terminal, nobody answers, so creation prints a note that no binding authorizes github, openai and that the credential was not injected. The requests go out unauthenticated. Create the sandbox once from a real terminal, or edit the file.
 
 ### Lock the Front Door
 
@@ -232,4 +231,4 @@ There is one thing this sandbox still can't do: Keep working when I close my lap
 1. Add a row to `kits/book-github/policy-cases.tsv` that should be denied, such as `PUT` to `chapters/ch02-ai-agent.md`. Run the check script and confirm the decision. Then add a row the mixin should allow but doesn't, and decide whether the mixin or the row is wrong.
 2. Compose `kits/hello-mixin` and `kits/book-github` with the same workload. Which rules does `sbx policy ls --wide` show, and does either mixin weaken the other?
 3. Ask Codex to update `README.md` instead of `RELEASE-NOTES.md`. Read the policy log afterwards. What did it try, and what did it tell you?
-4. Create a sandbox from a script with no terminal and look for the binding message. Then find the entry interactive creation adds to `~/.config/sbx/credentials.yaml`.
+4. Create a sandbox from a script with no terminal and look for the binding message. Then find the entry interactive creation adds to `credentials.yaml` in your sbx config directory.

@@ -12,7 +12,7 @@ This chapter moves a running Codex sandbox to Docker's cloud and back, and then 
 
 - Use `sbx move` to send a local sandbox to the cloud and bring it back. Commit your work and keep it in the sandbox's home directory, since a host workspace does not travel.
 - Cloud sandboxes have their own secrets, policy, and lifetime. Configure them with `--cloud` and set a TTL on every sandbox.
-- Cloud network policy stops at the hostname. Branch rulesets and narrowly scoped tokens take over the job of Chapter 2's HTTP rules.
+- Cloud network rules for kits and schedules stop at the hostname. Branch rulesets and narrowly scoped tokens take over the job of Chapter 2's HTTP rules.
 - Use `sbx --cloud schedule` for recurring agent work, and keep the task's instructions in the repository, behind review.
 
 ## Technical Requirements
@@ -35,16 +35,18 @@ A cloud sandbox is still a microVM with an agent inside. What changes is everyth
 |----------|---------------|---------------|
 | Runs on | Your machine | Docker-managed infrastructure |
 | Workspace | Host directory, mounted or cloned | None; files live inside the sandbox |
-| Lifetime | Until you stop or remove it | TTL, default 1 hour, at most 24 hours from creation |
+| Lifetime | Until you stop or remove it | TTL, default typically 1 hour; the server caps extensions per account, and some accounts allow `--ttl none` |
 | Secrets | `sbx secret` | `sbx --cloud secret`, a separate store |
-| Network policy | Hosts, plus HTTP methods and paths | Hosts only |
+| Network policy | Hosts, plus HTTP methods and paths | Hosts only, except per-sandbox HTTP rules where enabled |
 | Session | `sbx run`, ends when you exit | `sbx --cloud attach`, detach with `Ctrl-\` |
 | Cost | Your laptop's battery | Pay as you go |
 Table: Local and cloud Docker Sandboxes.
 
-Two rows deserve attention. First, nothing on your laptop is visible in the cloud: Not the workspace, not your secrets, and not the policy rules you added. Second, the cloud policy cannot see methods or paths. The mixin that allowed one `PUT` in Chapter 2 does not exist up there.
+Two rows deserve attention. First, nothing on your laptop is visible in the cloud: Not the workspace, not your secrets, and not the local rules you added. Second, a kit's HTTP rules do not carry over. Kits and schedules get host rules only, so the mixin that allowed one `PUT` in Chapter 2 does not exist up there. Where the deployment enables them, you can add per-sandbox HTTP rules with `sbx --cloud policy allow network --sandbox NAME --method ...`. Docker-governance accounts refuse those.
 
-One more surprise came from testing. My account policy said `deny-all` with no rules, yet a cloud sandbox created without network flags reached `example.com` and `wikipedia.org`. With `--allow-network api.github.com:443`, the same sandbox could reach only that host and the kit's own list. Don't trust the default; pass network flags explicitly and confirm with `sbx --cloud policy log`.
+Network rules come in two layers. Per-sandbox rules come from `--allow-network` and `--deny-network` when you create the sandbox. Account rules are different. Since v0.55, the account-level `sbx --cloud policy` commands edit the Docker governance policy, and that policy also applies to your **local** sandboxes. Legacy cloud policies were migrated into governance in v0.56, and governance allowlists have no deny-all mode. So think before you run an account-level `sbx --cloud policy allow`: It may widen your local sandboxes too.
+
+One more surprise came from testing, on v0.54.1, before the governance change. My account policy said `deny-all` with no rules, yet a cloud sandbox created without network flags reached `example.com` and `wikipedia.org`. With `--allow-network api.github.com:443`, the same sandbox could reach only that host and the kit's own list. I have not repeated this on v0.56. Don't trust the default; pass network flags explicitly and confirm with `sbx --cloud policy log`.
 
 ## Part A: Take the Agent With You
 
@@ -90,17 +92,19 @@ Now send it off:
   --name christmas-cloud --ttl 4h --on-timeout stop
 ```
 
-The command lists what it leaves behind before it starts: Secrets managed by sbx, local network rules, and files outside the sandbox. It also warns that credentials saved in copied files can still travel. The kit's own network rules are applied to the cloud sandbox. My move took a little under two minutes and ended with:
+The command lists what it leaves behind before it starts: Secrets managed by sbx, local network rules, and files outside the sandbox. It also warns that credentials saved in copied files can still travel. The kit's own host rules are applied to the cloud sandbox. If the kit set has HTTP rules, like the `PUT` mixin from Chapter 2, the move warns that it could not apply them and falls back to the account policy. Active local HTTP rules also prompt "Move to cloud without L7 filtering?". My move took a little under two minutes and ended with:
 
 ```text
 Moved to cloud sandbox christmas-cloud (sbx_001m894p54ckc9qdfaezbys2abq)
   Attach with:  sbx --cloud run sbx_001m894p54ckc9qdfaezbys2abq
   Template:     tmpl_001m894k992xrxrf54e8bhf880m backs it; remove it once
                 the sandbox is deleted
-  Expires:      Expires in 3h59m; the sandbox will then be stopped
+  Remove with:  sbx --cloud template rm tmpl_001m894k992xrxrf54e8bhf880m
+  Expires:      Expires in 3h59m; the sandbox will then be stopped (it can
+                be started again later)
 ```
 
-The move works through a cloud template. Note its ID; it stays after the sandbox is gone.
+The output above is lightly abridged. The move works through a cloud template. Note its ID; it stays after the sandbox is gone, and the `Remove with` row tells you how to clean it up.
 
 ### Did the Agent Come Along?
 
@@ -140,7 +144,7 @@ Every cloud sandbox has a TTL. When it expires, `--on-timeout` decides what happ
 % sbx --cloud ttl +2h christmas-cloud
 ```
 
-The output shows both limits, for example `Expires in 5h58m (MAX remaining: 23h58m).` No extension goes beyond 24 hours from creation. For work that must outlive a sandbox, push it to GitHub or keep it on a cloud volume (see `sbx volume --help`).
+The output shows the deadline, for example `Expires in 5h58m.` followed by an `Expires at:` line with the exact time. Older releases also printed a `MAX remaining` figure; it was removed after v0.57.0-rc5. The server decides how far you can extend, counted from the sandbox's last start, and the limit differs per account. Some accounts allow `--ttl none` together with `--on-timeout stop`. For work that must outlive a sandbox, push it to GitHub or keep it on a cloud volume (see `sbx volume --help`).
 
 ### Save the Work
 
@@ -181,9 +185,9 @@ Now the chore. Every morning at six, a cloud sandbox should check the latest sta
 
 ### What the Cloud Cannot Check
 
-In Chapter 2, the mixin allowed exactly one `PUT` path. In the cloud, the policy can allow `api.github.com` or not; there is nothing in between. If the job can open a pull request, it can technically also merge one, delete a branch, or change settings, as far as the token allows.
+In Chapter 2, the mixin allowed exactly one `PUT` path. For a scheduled run, the policy can allow `api.github.com` or not; there is nothing in between. If the job can open a pull request, it can technically also merge one, delete a branch, or change settings, as far as the token allows.
 
-So, the controls move:
+In the cloud, where kit and schedule rules are hosts only, the controls move:
 
 1. **The token.** A fine-grained token limited to one repository, with Contents and Pull requests write access and nothing else.
 2. **The branch ruleset.** From Chapter 2: Changes to `main` only through a pull request, with no bypass.
@@ -251,7 +255,7 @@ A schedule runs a published kit with a prompt. The Codex kit is enough, because 
 A few notes on the flags:
 
 - The kit must be a published name such as `codex` or an `oci://` reference. Local kit directories are not accepted.
-- With `--allow-network`, all other egress is denied except the kit's own rules. The Codex kit adds OpenAI and GitHub hosts. The run cannot reach the rest of the internet.
+- A scheduled run denies all egress except the kit's own rules and the `--allow-network` hosts. That is also why `--deny-network` requires `--allow-network`. The Codex kit adds OpenAI and GitHub hosts. The run cannot reach the rest of the internet.
 - The shortest `--max-run-duration` is one hour. Each run starts from a fresh sandbox, which is deleted when the run ends.
 - The schedule starts paused, so we can try it first.
 

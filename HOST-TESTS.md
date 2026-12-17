@@ -38,9 +38,8 @@ do not replace an existing writing sandbox.
 
 ```bash
 docker version  # Must include a reachable server
-docker login dhi.io
-docker pull dhi.io/codex:0.169.0
-docker image inspect dhi.io/codex:0.169.0 --format '{{json .RepoDigests}}' \
+docker pull docker.io/sbx/codex:0.177.4
+docker image inspect docker.io/sbx/codex:0.177.4 --format '{{json .RepoDigests}}' \
   > "$book_test_dir/codex-base-digests.txt"
 ```
 
@@ -57,7 +56,7 @@ specific access requirement before continuing.
 - [ ] Build the template, export it, and load it into sbx.
 
 ```bash
-docker build --build-arg BASE_IMAGE=dhi.io/codex:0.169.0 \
+docker build --build-arg BASE_IMAGE=docker.io/sbx/codex:0.177.4 \
   -t christmas-codex-tools:1 ./sbx-template
 docker image save christmas-codex-tools:1 \
   -o "$book_test_dir/christmas-codex-tools-1.tar"
@@ -137,7 +136,8 @@ cat "$book_test_dir/book-codex/codex.dockerfile"
 
 Expected: GitHub host allow grants are removed from the derived workload.
 OpenAI authentication, other capabilities, and startup hooks are preserved.
-Generated `deb/` entries in `provides` are removed so the builder can derive
+The `agent-context@1` capability is dropped (the mixin uses `@2`), and generated
+`deb/` and `com.docker.kit.deb/` entries in `provides` are removed so the builder can derive
 package metadata from the image; other provides remain intact.
 Review the generated base reference and its digest. The helper deliberately
 refuses to overwrite an existing output directory or guess at wildcard grants.

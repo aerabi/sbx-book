@@ -96,3 +96,21 @@ Host: macOS on Apple Silicon, sbx v0.54.1, Docker 29.9.3, Codex 0.172.0
 
 All probe sandboxes and templates were removed. The schedule is retained,
 paused, for the author to repoint at `main` after this branch merges.
+
+## 2026-12-16 run: re-test after the Docker review
+
+Host: macOS on Apple Silicon, sbx v0.56.0, Docker 29.10.2, Codex kit 0.177.4
+(`docker.io/sbx/codex:0.177.4`). Throwaway sandboxes in a temporary directory; no cloud account and no OpenAI request.
+
+| Test | Result | Notes |
+|------|--------|-------|
+| Chapter 1 base image | Passed | `docker.io/sbx/shell:latest` is Debian 13 (DHI) with an `agent` user and `debian.sources`/`dhi.sources`; there is no `sources.list`. |
+| Chapter 1 Dockerfile build | Passed | `docker build ./sbx-template` succeeded on the shell kit image. A first attempt failed when Docker Desktop crashed (builder `EOF`); it passed after a restart. |
+| Chapter 1 save, load, create | Passed | `docker image save`, `sbx template load`, then `create --template christmas-tools:2 --pull never shell .`. Pandoc 3.1.11.1 and XeTeX (TeX Live 2025) ran, and `make pdf` built `build/pdf/book.pdf`. |
+| Chapter 1 clone mode | Passed | Source read-only at `/run/sandbox/source`; the clone's `origin` and `objects/info/alternates` point there. The host gained the `sandbox-<name>` remote, and `git fetch` brought in a commit made inside the sandbox. |
+| Chapter 2 helper against the real kit | Passed | `prepare-book-codex.py` on the installed 0.177.4 descriptor kept only `agent-context@2`, left no `deb/` or `com.docker.kit.deb/` entries in `provides`, and wrote `FROM docker.io/sbx/codex:0.177.4`. The GitHub grants were removed, but `codeload.github.com` and `release-assets.githubusercontent.com` remain. |
+| Chapter 2 composition | Passed | `sbx create --clone --kit ./kits/book-github ./build/book-codex .` succeeded with the `agent-context@2` mixin, and the mixin guidance reached `~/.codex/kits-agent-context/book-github.md`. |
+| Chapter 2 policy matrix | Passed | All 21 decisions matched `policy-cases.tsv`. |
+| Plain `codex` plus mixin | Observed | Mixin denies still apply (DELETE, PATCH, GraphQL, `github.com`). `PUT pulls/1/merge`, `POST issues` and `POST git/refs` are allowed. |
+| Chapter 2 authenticated requests, Chapter 3 | Not re-run | No GitHub request was sent and no cloud account was used. Chapter 3 changes follow the Docker review and were not tested. |
+
